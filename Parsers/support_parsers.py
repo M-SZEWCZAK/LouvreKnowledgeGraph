@@ -8,7 +8,23 @@ def strip_room_name(name):
         return name[6:]
     else:
         return name
+def calculate_exhibition_status(exhibit):
+    if pd.isna(exhibit) or not isinstance(exhibit, str):
+        return "not exhibited"
+    exhibit=exhibit.strip()
+    if exhibit=="non exposé":
+        return "not exhibited"
+    parts = exhibit.split(",", 1)
+    wing = parts[0].strip()
+    if wing in("Denon","Sully","Richelieu"):
+        return "exhibited at Louvre"
+    return "exhibited away"
+
 def parse_rooms(df):
+    """
+    The role of this function is to get a dictionary of rooms and their properties,
+     out of df of collection objects.
+    """
     df_exhibited=df[df['room']!='']
     df_exhibited = (
         df_exhibited[['currentLocation', 'room']]
@@ -19,6 +35,7 @@ def parse_rooms(df):
     df_exhibited["classification"]=df_exhibited.iloc[:, 0].str.split("[", n=1).str[1].str.split("]", n=1).str[0].str.rstrip()
     df_exhibited["room_number_prep"] = df_exhibited.iloc[:, 0].str.split("]", n=1).str[1].str.split("-", n=1).str[0].str.lstrip()
     df_exhibited["room_number"] = df_exhibited["room_number_prep"].map(strip_room_name).str.rstrip()
+    df_exhibited["room_number"] = df_exhibited['room_number'].str.split("(", n=1).str[0].str.rstrip()
     df_exhibited["room_name"] = df_exhibited.iloc[:, 0].str.split("-", n=1).str[1].str.split(",", n=1).str[0].str.rstrip()
     df_exhibited["level"]=df_exhibited.iloc[:, 1].str.split(",", n=2).str[2].str[8:].str.rstrip()
     cols = ["room_number", "wing", "classification","room_name", "level"]
