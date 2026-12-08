@@ -42,3 +42,17 @@ def parse_rooms(df):
     df_exhibited.dropna(subset=cols, inplace=True)
     records = df_exhibited[cols].to_dict(orient="records")
     return {row["room_number"]: row for row in records}
+def parse_departments(df):
+    departments=df['collections']
+    departments_unique=pd.unique(departments)
+    return departments_unique
+# def parse_paintings(df):
+#     pt=df[df['collection']=='Département des Peintures']
+#     pt['room_key']=pt['room'].map(strip_room_name).str.rstrip()
+#     pt['type']='peinture'
+#
+# def parse_painting_techniques(pt):
+#     techniques=pt['materialsAndTechniques']
+#     techniques_unique=pd.unique(techniques)
+#     techniques_dict={}
+#     for technique in techniques_unique:
