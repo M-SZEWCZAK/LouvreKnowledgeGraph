@@ -1,3 +1,5 @@
+import ast
+
 import pandas as pd
 import numpy as np
 def strip_room_name(name):
@@ -8,6 +10,26 @@ def strip_room_name(name):
         return name[6:]
     else:
         return name
+def make_room_key_for_object_parsers(name):
+    if pd.isna(name) or not isinstance(name, str):
+        return name
+    name_shortend=name.split(",", 1)[0]
+    name_shortend=name_shortend.strip()
+    if name_shortend[:5]=="Salle":
+        return name_shortend[6:]
+    return name_shortend
+def parse_date_created_to_columns(s):
+    if s.strip()=="[]":
+        return ["","","inconnu"]
+    cols = ["startYear", "endYear", "imprecision", "text", "type", "doubt"]
+    d = ast.literal_eval(s)[0]
+    return [
+        d.get("startYear") or "",
+        d.get("endYear") or "",
+        d.get("text") or "",
+    ]
+
+
 def calculate_exhibition_status(exhibit):
     if pd.isna(exhibit) or not isinstance(exhibit, str):
         return "not exhibited"
@@ -46,11 +68,14 @@ def parse_departments(df):
     departments=df['collections']
     departments_unique=pd.unique(departments)
     return departments_unique
-# def parse_paintings(df):
-#     pt=df[df['collection']=='Département des Peintures']
-#     pt['room_key']=pt['room'].map(strip_room_name).str.rstrip()
-#     pt['type']='peinture'
-#
+def parse_paintings(df):
+    pt=df[df['collection']=='Département des Peintures']
+    pt['room_key']=pt['room'].map(make_room_key_for_object_parsers)
+    pt['type']='peinture'
+
+
+
+
 # def parse_painting_techniques(pt):
 #     techniques=pt['materialsAndTechniques']
 #     techniques_unique=pd.unique(techniques)
