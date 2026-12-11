@@ -10,6 +10,7 @@ def strip_room_name(name):
         return name[6:]
     else:
         return name
+
 def make_room_key_for_object_parsers(name):
     if pd.isna(name) or not isinstance(name, str):
         return name
@@ -69,15 +70,33 @@ def parse_departments(df):
     departments_unique=pd.unique(departments)
     return departments_unique
 def parse_paintings(df):
-    pt=df[df['collection']=='Département des Peintures']
+    pt=df[df['collection']=='Département des Peintures'].copy()
+    pt['exhibition_status']=pt['currentLocation'].map(calculate_exhibition_status)
     pt['room_key']=pt['room'].map(make_room_key_for_object_parsers)
     pt['type']='peinture'
+    pt[["startYear", "endYear", "create_date_comment"]] = pd.DataFrame(
+        pt["dateCreated"].apply(parse_date_created_to_columns).tolist(), index=pt.index
+    )
+    empty_end = pt["endYear"].astype(str).str.strip() == ""
+    has_start = pt["startYear"].astype(str).str.strip() != ""
+    pt.loc[empty_end & has_start, "endYear"] = pt.loc[
+        empty_end & has_start, "startYear"
+    ]
+    pt["startYear"]=pt["startYear"].astype(int)
+    pt["endYear"]=pt["endYear"].astype(int)
+    def century_created_painting(row):
+        sy = row["startYear"]
+        ey = row["endYear"]
+        if (sy-1)//100==(ey-1)//100:
+            return ((sy-1)//100)+1
+        elif 100-sy%100>ey%100:
+            return sy//100+1
+        return ey//100+1
+    pt["century_created"]=pt[["startYear", "endYear"]].apply(century_created_painting, axis=1).astype("Int64")
+
+    result=pt.loc[:,["arkId","url","title","collection","century_created","startYear","endYear","room_key"]]
+    return result
 
 
 
 
-# def parse_painting_techniques(pt):
-#     techniques=pt['materialsAndTechniques']
-#     techniques_unique=pd.unique(techniques)
-#     techniques_dict={}
-#     for technique in techniques_unique:
